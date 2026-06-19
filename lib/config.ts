@@ -1,4 +1,4 @@
-import { UserProfile } from "./types";
+import { UserProfile, SearchParams } from "./types";
 
 export const SEARCH_QUERIES = [
   "senior procurement manager",
@@ -74,7 +74,38 @@ export const SHEET_TABS = {
   COMPANIES: "Companies",
   COMP_DATA: "Comp Data",
   STRATEGY: "Strategy",
+  SEARCH_PARAMS: "Search Params",
 } as const;
+
+/**
+ * Canonical parameter labels used as row keys in the "Search Params" tab.
+ * These strings appear in column A of the sheet; users edit column B.
+ */
+export const SEARCH_PARAM_KEYS = {
+  TITLE_INCLUDE: "Title Keywords (Include)",
+  TITLE_EXCLUDE: "Title Keywords (Exclude)",
+  CATEGORY: "Category Keywords",
+  LOCATIONS: "Locations",
+  REMOTE_ONLY: "Remote Only",
+  MIN_SCORE: "Minimum Match Score",
+  MIN_SALARY: "Minimum Salary",
+  STATUSES: "Statuses to Show",
+} as const;
+
+/**
+ * Default search parameters seeded into a new sheet and used as a fallback when
+ * the "Search Params" tab is missing or a value can't be parsed.
+ */
+export const DEFAULT_SEARCH_PARAMS: SearchParams = {
+  titleInclude: [...TITLE_POSITIVE_KEYWORDS],
+  titleExclude: [...TITLE_NEGATIVE_KEYWORDS],
+  categoryKeywords: [...CATEGORY_KEYWORDS],
+  locations: [...LOCATION_KEYWORDS],
+  remoteOnly: false,
+  minMatchScore: 0,
+  minSalary: 0,
+  statuses: [],
+};
 
 export const JOBS_FEED_HEADERS = [
   "ID",
@@ -146,4 +177,10 @@ export const STRATEGY_HEADERS = [
   "Phase",
   "Action Items",
   "Status",
+];
+
+export const SEARCH_PARAMS_HEADERS = [
+  "Parameter",
+  "Value",
+  "How it works",
 ];

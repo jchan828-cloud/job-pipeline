@@ -104,3 +104,28 @@ export interface FilterState {
   company: string | null
   minScore: number | null
 }
+
+/**
+ * User-editable job search parameters. Stored in the "Search Params" tab of the
+ * Google Sheet (one parameter per row) so the user can tune which jobs surface
+ * without touching code. Read server-side and applied to the Jobs Feed before
+ * results are returned to the UI.
+ */
+export interface SearchParams {
+  /** Job title must contain at least one of these (case-insensitive). Empty = no constraint. */
+  titleInclude: string[]
+  /** Job is hidden if its title contains any of these. */
+  titleExclude: string[]
+  /** Job must mention at least one of these in title or description. Empty = no constraint. */
+  categoryKeywords: string[]
+  /** Job location must contain at least one of these. Empty = no constraint. */
+  locations: string[]
+  /** When true, only roles whose location mentions "remote" are shown. */
+  remoteOnly: boolean
+  /** Hide jobs scoring below this (0–5). */
+  minMatchScore: number
+  /** Hide jobs whose listed max salary is below this. Jobs with no salary are kept. */
+  minSalary: number
+  /** Only show jobs whose status is in this list. Empty = all statuses. */
+  statuses: string[]
+}

@@ -6,8 +6,11 @@ import {
   COMPANIES_HEADERS,
   COMP_DATA_HEADERS,
   STRATEGY_HEADERS,
+  SEARCH_PARAMS_HEADERS,
+  DEFAULT_SEARCH_PARAMS,
 } from "./config";
-import { JobPosting, PipelineEntry } from "./types";
+import { JobPosting, PipelineEntry, SearchParams } from "./types";
+import { rowsToSearchParams, searchParamsToRows } from "./search-params";
 import { TARGET_COMPANIES } from "../data/companies";
 import { COMP_BENCHMARKS } from "../data/comp-data";
 import { STRATEGY_MILESTONES } from "../data/strategy";
@@ -98,6 +101,7 @@ export async function createSpreadsheet(
         { properties: { title: SHEET_TABS.COMPANIES } },
         { properties: { title: SHEET_TABS.COMP_DATA } },
         { properties: { title: SHEET_TABS.STRATEGY } },
+        { properties: { title: SHEET_TABS.SEARCH_PARAMS } },
       ],
     },
   });
@@ -113,6 +117,7 @@ export async function createSpreadsheet(
   await populateCompanies(spreadsheetId);
   await populateCompData(spreadsheetId);
   await populateStrategy(spreadsheetId);
+  await populateSearchParams(spreadsheetId);
 
   return {
     spreadsheetId,
@@ -146,6 +151,10 @@ async function populateHeaders(spreadsheetId: string) {
         {
           range: `'${SHEET_TABS.STRATEGY}'!A1`,
           values: [STRATEGY_HEADERS],
+        },
+        {
+          range: `'${SHEET_TABS.SEARCH_PARAMS}'!A1`,
+          values: [SEARCH_PARAMS_HEADERS],
         },
       ],
     },
@@ -205,6 +214,54 @@ async function populateStrategy(spreadsheetId: string) {
     range: `'${SHEET_TABS.STRATEGY}'!A2`,
     valueInputOption: "RAW",
     requestBody: { values: rows },
+  });
+}
+
+async function populateSearchParams(spreadsheetId: string) {
+  const sheets = getSheets();
+  await sheets.spreadsheets.values.update({
+    spreadsheetId,
+    range: `'${SHEET_TABS.SEARCH_PARAMS}'!A2`,
+    valueInputOption: "RAW",
+    requestBody: { values: searchParamsToRows(DEFAULT_SEARCH_PARAMS) },
+  });
+}
+
+/**
+ * Read the user's job search parameters from the "Search Params" tab. Falls back
+ * to DEFAULT_SEARCH_PARAMS if the tab is missing (e.g. an older spreadsheet) or
+ * empty, so callers always get a usable object.
+ */
+export async function getSearchParams(): Promise<SearchParams> {
+  const sheets = getSheets();
+  try {
+    const res = await sheets.spreadsheets.values.get({
+      spreadsheetId: getSheetId(),
+      range: `'${SHEET_TABS.SEARCH_PARAMS}'!A2:B`,
+    });
+    const rows = res.data.values as string[][] | undefined;
+    if (!rows || rows.length === 0) return DEFAULT_SEARCH_PARAMS;
+    return rowsToSearchParams(rows.map((r) => r.map(String)));
+  } catch {
+    // Tab doesn't exist on older spreadsheets, or the API call failed —
+    // fall back to defaults rather than breaking the jobs feed.
+    return DEFAULT_SEARCH_PARAMS;
+  }
+}
+
+/**
+ * Write search parameters back to the "Search Params" tab (header + rows).
+ * Used to seed defaults into an existing spreadsheet that predates this tab.
+ */
+export async function seedSearchParams(
+  params: SearchParams = DEFAULT_SEARCH_PARAMS
+): Promise<void> {
+  const sheets = getSheets();
+  await sheets.spreadsheets.values.update({
+    spreadsheetId: getSheetId(),
+    range: `'${SHEET_TABS.SEARCH_PARAMS}'!A1`,
+    valueInputOption: "RAW",
+    requestBody: { values: [SEARCH_PARAMS_HEADERS, ...searchParamsToRows(params)] },
   });
 }
 
